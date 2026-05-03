@@ -57,10 +57,15 @@ jobs:
           python3 - <<'PY'
           import json, os, sys, tarfile
           import jsonschema
+          def norm(name):
+              while name.startswith("./"):
+                  name = name[2:]
+              return name
           path = "inbox/failure-context.tar.gz"
           with tarfile.open(path, "r:*") as tf:
-              members = {m.name: m for m in tf.getmembers() if m.isreg()}
-              raw = tf.extractfile("manifest.json").read()
+              members = {norm(m.name): m for m in tf.getmembers() if m.isreg() and norm(m.name)}
+              manifest_member = next(m for n, m in members.items() if n == "manifest.json")
+              raw = tf.extractfile(manifest_member).read()
           assert not raw.startswith(b"\xef\xbb\xbf"), "BOM"
           manifest = json.loads(raw.decode("utf-8"))
           schema = {
